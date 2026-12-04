@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electricity Consumption Visualization and Analysis Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">VoltPulse</span>
+          <span class="brand-subtitle">Energy Analytics</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-section="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </span>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-section="analysis" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 3v18h18" />
+              <path d="M7 14l4-4 4 3 5-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span>Consumption Analysis</span>
+        </button>
+
+        <button class="nav-item" data-section="records" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>Add Consumption</span>
+        </button>
+
+        <button class="nav-item" data-section="calculator" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="5" y="2" width="14" height="20" rx="2" />
+              <path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>Bill Calculator</span>
+        </button>
+
+        <button class="nav-item" data-section="reports" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>Reports</span>
+        </button>
+
+        <button class="nav-item" data-section="settings" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="storageModeBadge" class="storage-badge">
+          <span class="status-dot"></span>
+          <span id="storageModeText">Connecting...</span>
+        </div>
+        <p class="tariff-pill">
+          Tariff Rate: <strong id="sidebarTariffRate">₹7.50 / kWh</strong>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Header & Global Filter Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="menu-toggle" type="button" aria-label="Toggle Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-heading">Electricity Consumption Visualization and Analysis Dashboard</h1>
+            <p id="activeFilterLabel" class="page-subheading">Loading consumption window...</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="quickAddBtn" class="btn btn-primary" type="button">+ Add Reading</button>
+          <button id="quickExportBtn" class="btn btn-outline" type="button">Export CSV</button>
+        </div>
+      </header>
+
+      <!-- Global Filter Strip -->
+      <section class="filter-bar card" aria-label="Dashboard Time Filters">
+        <div class="filter-tabs" role="group" aria-label="Timeframe filter">
+          <button class="filter-btn" data-filter="daily" type="button">Daily (14d)</button>
+          <button class="filter-btn" data-filter="weekly" type="button">Weekly (8w)</button>
+          <button class="filter-btn active" data-filter="monthly" type="button">Monthly (6m)</button>
+          <button class="filter-btn" data-filter="all" type="button">All Data</button>
+          <button class="filter-btn" data-filter="custom" type="button">Custom Range</button>
+        </div>
+
+        <div id="customDateControls" class="custom-date-controls hidden">
+          <label class="inline-field">
+            <span>From</span>
+            <input id="filterStartDate" type="date" />
+          </label>
+          <label class="inline-field">
+            <span>To</span>
+            <input id="filterEndDate" type="date" />
+          </label>
+          <button id="applyCustomFilterBtn" class="btn btn-primary btn-sm" type="button">Apply</button>
+        </div>
+      </section>
+
+      <!-- SECTION 1: DASHBOARD -->
+      <main id="section-dashboard" class="page-section active">
+        <!-- Summary Cards -->
+        <section class="kpi-grid" aria-label="Summary Metrics">
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Total Consumption</span>
+              <span class="kpi-icon blue">⚡</span>
+            </div>
+            <div id="kpiTotalKwh" class="kpi-value">0 kWh</div>
+            <div id="kpiTotalMeta" class="kpi-meta">0 records tracked</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Average Daily Usage</span>
+              <span class="kpi-icon cyan">📊</span>
+            </div>
+            <div id="kpiAvgDaily" class="kpi-value">0 kWh</div>
+            <div id="kpiAvgMeta" class="kpi-meta">Per active day</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Estimated Electricity Bill</span>
+              <span class="kpi-icon indigo">₹</span>
+            </div>
+            <div id="kpiEstBill" class="kpi-value">₹0.00</div>
+            <div id="kpiBillMeta" class="kpi-meta">Based on sample tariff</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Highest Usage Day</span>
+              <span class="kpi-icon rose">▲</span>
+            </div>
+            <div id="kpiHighestDay" class="kpi-value">0 kWh</div>
+            <div id="kpiHighestDate" class="kpi-meta">—</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Lowest Usage Day</span>
+              <span class="kpi-icon emerald">▼</span>
+            </div>
+            <div id="kpiLowestDay" class="kpi-value">0 kWh</div>
+            <div id="kpiLowestDate" class="kpi-meta">—</div>
+          </article>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="charts-grid">
+          <article class="card chart-card chart-wide">
+            <div class="card-head">
+              <div>
+                <h2>Daily Electricity Consumption</h2>
+                <p>Daily kWh usage trend across the selected filter period</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="dailyChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Usage Distribution</h2>
+                <p>Share of electricity usage by category</p>
+              </div>
+            </div>
+            <div class="chart-wrap chart-wrap-doughnut">
+              <canvas id="distributionChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Monthly Electricity Consumption</h2>
+                <p>Total units (kWh) consumed each month</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Weekly Consumption Comparison</h2>
+                <p>Week-by-week kWh comparison</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card chart-full">
+            <div class="card-head">
+              <div>
+                <h2>Monthly Electricity Bill Analysis</h2>
+                <p>Estimated monthly electricity cost progression (₹)</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="monthlyBillChart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <!-- Recent Records Preview -->
+        <section class="card table-card">
+          <div class="card-head card-head-row">
+            <div>
+              <h2>Recent Consumption Readings</h2>
+              <p>Latest entries matching the active filter</p>
+            </div>
+            <button id="viewAllRecordsBtn" class="btn btn-outline btn-sm" type="button">Manage All Records</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Units (kWh)</th>
+                  <th>Est. Cost (₹)</th>
+                  <th>Category</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="recentRecordsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- SECTION 2: CONSUMPTION ANALYSIS -->
+      <section id="section-analysis" class="page-section">
+        <div class="insights-kpi-grid">
+          <article class="card insight-stat-card">
+            <span class="insight-badge badge-high">Highest Month</span>
+            <h3 id="insightHighMonthLabel">—</h3>
+            <p id="insightHighMonthValue" class="insight-big">0 kWh</p>
+            <span id="insightHighMonthCost" class="insight-sub">Est. ₹0.00</span>
+          </article>
+
+          <article class="card insight-stat-card">
+            <span class="insight-badge badge-low">Lowest Month</span>
+            <h3 id="insightLowMonthLabel">—</h3>
+            <p id="insightLowMonthValue" class="insight-big">0 kWh</p>
+            <span id="insightLowMonthCost" class="insight-sub">Est. ₹0.00</span>
+          </article>
+
+          <article class="card insight-stat-card">
+            <span class="insight-badge badge-neutral">Average Usage</span>
+            <h3 id="insightAvgLabel">Monthly / Daily</h3>
+            <p id="insightAvgMonthlyValue" class="insight-big">0 kWh/mo</p>
+            <span id="insightAvgDailySub" class="insight-sub">0 kWh/day • Weekday vs Weekend</span>
+          </article>
+
+          <article class="card insight-stat-card">
+            <span id="insightMomBadge" class="insight-badge badge-neutral">Month-over-Month</span>
+            <h3 id="insightMomPeriod">—</h3>
+            <p id="insightMomPercent" class="insight-big">0%</p>
+            <span id="insightMomDelta" class="insight-sub">Change vs previous month</span>
+          </article>
+        </div>
+
+        <div class="analysis-grid">
+          <article class="card table-card">
+            <div class="card-head">
+              <div>
+                <h2>Month-to-Month Consumption Comparison</h2>
+                <p>Compare electricity units, estimated cost, and percentage change across months</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Total Units (kWh)</th>
+                    <th>Est. Cost (₹)</th>
+                    <th>Previous Month (kWh)</th>
+                    <th>Change (kWh)</th>
+                    <th>Change (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="momComparisonBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card recommendations-card">
+            <div class="card-head">
+              <div>
+                <h2>Energy-Saving Recommendations</h2>
+                <p>Automated insights tailored to your filtered electricity usage patterns</p>
+              </div>
+            </div>
+            <div id="recommendationsList" class="recommendations-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 3: ADD CONSUMPTION & DATA MANAGEMENT -->
+      <section id="section-records" class="page-section">
+        <div class="records-layout">
+          <article class="card form-card">
+            <div class="card-head">
+              <div>
+                <h2 id="recordFormTitle">Add Electricity Consumption Record</h2>
+                <p>Store daily meter readings with auto-calculated estimated cost</p>
+              </div>
+            </div>
+            <form id="recordForm" class="stack-form">
+              <input id="editRecordId" type="hidden" />
+              <div class="form-row">
+                <label class="field">
+                  <span>Date *</span>
+                  <input id="recordDateInput" type="date" required />
+                </label>
+                <label class="field">
+                  <span>Units Consumed (kWh) *</span>
+                  <input id="recordUnitsInput" type="number" min="0" step="0.01" placeholder="e.g. 14.5" required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Estimated Cost (₹)</span>
+                  <input id="recordCostInput" type="number" min="0" step="0.01" placeholder="Auto-calculated" />
+                  <small class="field-hint">Auto-fills using tariff rate; edit if needed.</small>
+                </label>
+                <label class="field">
+                  <span>Usage Category</span>
+                  <select id="recordCategoryInput">
+                    <option value="HVAC & Cooling">HVAC &amp; Cooling</option>
+                    <option value="Kitchen & Appliances">Kitchen &amp; Appliances</option>
+                    <option value="Lighting & Fans">Lighting &amp; Fans</option>
+                    <option value="Water Heating">Water Heating</option>
+                    <option value="Electronics & Work">Electronics &amp; Work</option>
+                    <option value="General">General</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Notes</span>
+                <input id="recordNotesInput" type="text" maxlength="120" placeholder="Optional note (e.g. AC usage, weekend)" />
+              </label>
+
+              <div class="form-actions">
+                <button id="saveRecordBtn" class="btn btn-primary" type="submit">Save Record</button>
+                <button id="cancelEditBtn" class="btn btn-outline hidden" type="button">Cancel Edit</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card table-card">
+            <div class="card-head card-head-row">
+              <div>
+                <h2>Consumption Records</h2>
+                <p id="recordsTableCount">0 records in current filter</p>
+              </div>
+              <input
+                id="recordsSearchInput"
+                class="search-input"
+                type="search"
+                placeholder="Search date, category, notes..."
+                aria-label="Search records"
+              />
+            </div>
+            <div class="table-responsive table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Units (kWh)</th>
+                    <th>Est. Cost (₹)</th>
+                    <th>Category</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="allRecordsBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 4: BILL CALCULATOR -->
+      <section id="section-calculator" class="page-section">
+        <div class="calculator-grid">
+          <article class="card form-card">
+            <div class="card-head">
+              <div>
+                <h2>Electricity Bill Calculator</h2>
+                <p>Enter consumed units and adjust sample tariff parameters to estimate your bill</p>
+              </div>
+            </div>
+            <form id="billCalcForm" class="stack-form">
+              <label class="field">
+                <span>Consumed Electricity Units (kWh) *</span>
+                <input id="calcUnitsInput" type="number" min="0" step="0.1" value="350" required />
+              </label>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Sample Tariff Rate (₹ / kWh)</span>
+                  <input id="calcRateInput" type="number" min="0.01" step="0.01" value="7.50" required />
+                </label>
+                <label class="field">
+                  <span>Fixed Monthly Charge (₹)</span>
+                  <input id="calcFixedInput" type="number" min="0" step="1" value="120" required />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Electricity Duty / Tax (%)</span>
+                <input id="calcDutyInput" type="number" min="0" max="50" step="0.5" value="5" required />
+              </label>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Calculate Estimated Bill</button>
+                <button id="syncSettingsRateBtn" class="btn btn-outline" type="button">Use Saved Tariff</button>
+              </div>
+            </form>
+
+            <div class="estimate-disclaimer" role="note">
+              <strong>Estimate Notice:</strong> This calculation is an estimate based on your editable
+              sample tariff rate and is <strong>not an official electricity utility bill</strong>.
+            </div>
+          </article>
+
+          <article class="card bill-summary-card">
+            <div class="card-head">
+              <div>
+                <h2>Estimated Bill Breakdown</h2>
+                <p>Itemized summary of consumption and charges</p>
+              </div>
+            </div>
+
+            <div class="bill-total-banner">
+              <span>Total Estimated Bill</span>
+              <strong id="calcTotalBill">₹2,876.25</strong>
+              <small id="calcEffectiveRate">Effective rate: ₹8.22 / kWh</small>
+            </div>
+
+            <div class="breakdown-list">
+              <div class="breakdown-row">
+                <span>Consumed Units</span>
+                <strong id="bdUnits">350.00 kWh</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>Applied Sample Tariff Rate</span>
+                <strong id="bdRate">₹7.50 / kWh</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>Energy Consumption Charge</span>
+                <strong id="bdEnergyCharge">₹2,625.00</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>Fixed Meter / Service Charge</span>
+                <strong id="bdFixedCharge">₹120.00</strong>
+              </div>
+              <div class="breakdown-row">
+                <span id="bdDutyLabel">Electricity Duty (5%)</span>
+                <strong id="bdDutyCharge">₹131.25</strong>
+              </div>
+              <div class="breakdown-row breakdown-highlight">
+                <span>Avg. Daily Cost (30-day cycle)</span>
+                <strong id="bdDailyCost">₹95.88 / day</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 5: REPORTS -->
+      <section id="section-reports" class="page-section">
+        <article class="card">
+          <div class="card-head card-head-row">
+            <div>
+              <h2>Electricity Consumption Reports</h2>
+              <p>Export filtered consumption records as CSV or print a formatted summary report</p>
+            </div>
+            <div class="report-actions">
+              <button id="downloadCsvBtn" class="btn btn-primary" type="button">Download CSV Report</button>
+              <button id="printReportBtn" class="btn btn-outline" type="button">Print Report</button>
+            </div>
+          </div>
+
+          <div class="report-summary-strip">
+            <div>
+              <span>Active Period</span>
+              <strong id="repPeriod">—</strong>
+            </div>
+            <div>
+              <span>Total Units</span>
+              <strong id="repUnits">0 kWh</strong>
+            </div>
+            <div>
+              <span>Estimated Cost</span>
+              <strong id="repCost">₹0.00</strong>
+            </div>
+            <div>
+              <span>Records Included</span>
+              <strong id="repCount">0</strong>
+            </div>
+          </div>
+
+          <div class="table-responsive table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Date</th>
+                  <th>Units (kWh)</th>
+                  <th>Estimated Cost (₹)</th>
+                  <th>Category</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 6: SETTINGS -->
+      <section id="section-settings" class="page-section">
+        <div class="settings-grid">
+          <article class="card form-card">
+            <div class="card-head">
+              <div>
+                <h2>Tariff &amp; Dashboard Settings</h2>
+                <p>Configure your sample tariff rates and monthly consumption threshold</p>
+              </div>
+            </div>
+            <form id="settingsForm" class="stack-form">
+              <div class="form-row">
+                <label class="field">
+                  <span>Sample Tariff Rate (₹ / kWh)</span>
+                  <input id="setTariffInput" type="number" min="0.01" step="0.01" required />
+                </label>
+                <label class="field">
+                  <span>Fixed Monthly Charge (₹)</span>
+                  <input id="setFixedInput" type="number" min="0" step="1" required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Electricity Duty (%)</span>
+                  <input id="setDutyInput" type="number" min="0" max="50" step="0.5" required />
+                </label>
+                <label class="field">
+                  <span>Monthly Target Limit (kWh)</span>
+                  <input id="setTargetInput" type="number" min="1" step="10" required />
+                </label>
+              </div>
+
+              <label class="checkbox-field">
+                <input id="recalculateExistingChk" type="checkbox" />
+                <span>Recalculate estimated cost on existing records using the new tariff rate</span>
+              </label>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Settings</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Data Management &amp; Storage</h2>
+                <p>Reset sample dataset or verify active storage engine</p>
+              </div>
+            </div>
+            <div class="settings-info-box">
+              <p><strong>Active Storage Mode:</strong> <span id="settingsStorageDetail">Checking...</span></p>
+              <p>
+                When served with the Python backend (<code>python server.py</code>), records persist in
+                SQLite (<code>data/electricity.db</code>). When opened directly via <code>index.html</code>,
+                browser <code>LocalStorage</code> is used automatically.
+              </p>
+            </div>
+            <div class="danger-zone">
+              <div>
+                <h3>Reset Sample Electricity Data</h3>
+                <p>Replaces current records with 120 days of realistic sample electricity readings.</p>
+              </div>
+              <button id="resetDataBtn" class="btn btn-danger" type="button">Reset Sample Data</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
