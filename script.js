@@ -47,9 +47,10 @@
   function sha256Hex(ascii) {
     const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
     const maxWord = 2 ** 32;
-    const words = [];
     const bytes = new TextEncoder().encode(ascii);
     const bitLen = bytes.length * 8;
+    const totalWords = (((bytes.length + 8) >> 6) + 1) << 4;
+    const words = new Array(totalWords).fill(0);
     const hash = [
       0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
       0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
