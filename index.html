@@ -14,7 +14,70 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Sign-In Page -->
+  <section id="loginScreen" class="login-screen" aria-label="Sign In">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <h1>VoltPulse</h1>
+          <p>Electricity Consumption Visualization &amp; Analysis Dashboard</p>
+        </div>
+      </div>
+
+      <div class="login-heading">
+        <h2>Sign In</h2>
+        <p>Enter your account credentials to access the analytics dashboard.</p>
+      </div>
+
+      <form id="loginForm" class="stack-form" autocomplete="on">
+        <label class="field">
+          <span>Username</span>
+          <input
+            id="loginUsername"
+            type="text"
+            name="username"
+            autocomplete="username"
+            placeholder="Enter username"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input
+              id="loginPassword"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Enter password"
+              required
+            />
+            <button id="togglePasswordBtn" class="toggle-password" type="button" aria-label="Show or hide password">
+              Show
+            </button>
+          </div>
+        </label>
+
+        <div id="loginError" class="login-error hidden" role="alert"></div>
+
+        <button id="loginSubmitBtn" class="btn btn-primary login-submit" type="submit">
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <span id="loginModeHint">Checking connection mode...</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
@@ -104,6 +167,10 @@
         <p class="tariff-pill">
           Tariff Rate: <strong id="sidebarTariffRate">₹7.50 / kWh</strong>
         </p>
+        <div class="user-session-bar">
+          <span class="user-session-name">User: <strong id="signedInUser">VIKRAM8489</strong></span>
+          <button id="logoutBtn" class="logout-btn" type="button">Sign Out</button>
+        </div>
       </div>
     </aside>
 

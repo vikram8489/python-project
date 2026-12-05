@@ -3,6 +3,10 @@
 
   const LS_RECORDS_KEY = "voltPulse_records_v1";
   const LS_SETTINGS_KEY = "voltPulse_settings_v1";
+  const LS_AUTH_TOKEN_KEY = "voltPulse_auth_token_v1";
+  const LS_AUTH_USER_KEY = "voltPulse_auth_user_v1";
+  const OFFLINE_CREDENTIAL_DIGEST =
+    "8134fa34d95a077167aeadf05f982141dad73bd5d46cc61c51048adf873fb191";
 
   const DEFAULT_SETTINGS = {
     tariff_rate: 7.5,
@@ -23,6 +27,8 @@
   const state = {
     mode: "local", // "api" | "local"
     apiBase: "",
+    token: "",
+    username: "",
     filter: "monthly",
     startDate: "",
     endDate: "",
@@ -37,6 +43,60 @@
     },
     costManuallyEdited: false,
   };
+
+  function sha256Hex(ascii) {
+    const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+    const maxWord = 2 ** 32;
+    const words = [];
+    const bytes = new TextEncoder().encode(ascii);
+    const bitLen = bytes.length * 8;
+    const hash = [
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    const k = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+
+    for (let i = 0; i < bytes.length; i++) {
+      words[i >> 2] |= bytes[i] << ((3 - (i % 4)) * 8);
+    }
+    words[bytes.length >> 2] |= 0x80 << ((3 - (bytes.length % 4)) * 8);
+    words[(((bytes.length + 8) >> 6) << 4) + 15] = bitLen;
+
+    for (let j = 0; j < words.length; j += 16) {
+      const w = words.slice(j, j + 16);
+      let [a, b, c, d, e, f, g, h] = hash;
+      for (let i = 0; i < 64; i++) {
+        if (i >= 16) {
+          const s0 = rightRotate(w[i - 15], 7) ^ rightRotate(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rightRotate(w[i - 2], 17) ^ rightRotate(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        const S1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + k[i] + (w[i] | 0)) | 0;
+        const S0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + temp1) | 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+      }
+      const next = [a, b, c, d, e, f, g, h];
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + next[i]) | 0;
+    }
+
+    return hash
+      .map((val) => ((val < 0 ? val + maxWord : val).toString(16).padStart(8, "0")))
+      .join("");
+  }
 
   // DOM helpers
   const $ = (id) => document.getElementById(id);
@@ -578,15 +638,112 @@
   }
 
   async function apiRequest(path, options = {}) {
+    const authHeader = state.token ? { Authorization: `Bearer ${state.token}` } : {};
     const res = await fetch(`${state.apiBase}${path}`, {
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeader,
+        ...(options.headers || {}),
+      },
       ...options,
     });
     const data = await res.json();
+    if (res.status === 401 && path !== "/api/login") {
+      clearAuthSession();
+      showLoginScreen("Session expired. Please sign in again.");
+      throw new Error(data.error || "Authentication required");
+    }
     if (!res.ok) {
       throw new Error(data.error || "Request failed");
     }
     return data;
+  }
+
+  function showLoginScreen(errorMsg = "") {
+    $("appShell").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+    const errBox = $("loginError");
+    if (errorMsg) {
+      errBox.textContent = errorMsg;
+      errBox.classList.remove("hidden");
+    } else {
+      errBox.textContent = "";
+      errBox.classList.add("hidden");
+    }
+  }
+
+  function showDashboardShell(username) {
+    state.username = username;
+    $("signedInUser").textContent = username;
+    $("loginScreen").classList.add("hidden");
+    $("appShell").classList.remove("hidden");
+  }
+
+  function saveAuthSession(username, token) {
+    state.username = username;
+    state.token = token;
+    localStorage.setItem(LS_AUTH_USER_KEY, username);
+    localStorage.setItem(LS_AUTH_TOKEN_KEY, token);
+  }
+
+  function clearAuthSession() {
+    state.username = "";
+    state.token = "";
+    localStorage.removeItem(LS_AUTH_USER_KEY);
+    localStorage.removeItem(LS_AUTH_TOKEN_KEY);
+  }
+
+  async function performLogin(username, password) {
+    const cleanUser = username.trim();
+    if (state.mode === "api") {
+      const res = await apiRequest("/api/login", {
+        method: "POST",
+        body: JSON.stringify({ username: cleanUser, password }),
+      });
+      saveAuthSession(res.username, res.token);
+      return res.username;
+    }
+
+    const digest = sha256Hex(`${cleanUser}:${password}`);
+    if (digest !== OFFLINE_CREDENTIAL_DIGEST) {
+      throw new Error("Invalid username or password.");
+    }
+    saveAuthSession(cleanUser, "local-session");
+    return cleanUser;
+  }
+
+  async function restoreSession() {
+    const savedToken = localStorage.getItem(LS_AUTH_TOKEN_KEY) || "";
+    const savedUser = localStorage.getItem(LS_AUTH_USER_KEY) || "";
+    if (!savedToken || !savedUser) return false;
+
+    if (state.mode === "api") {
+      state.token = savedToken;
+      try {
+        const res = await fetch(`${state.apiBase}/api/auth/status`, {
+          headers: { Authorization: `Bearer ${savedToken}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.authenticated && data.username) {
+            state.username = data.username;
+            return true;
+          }
+        }
+      } catch (_) {
+        // ignore network errors
+      }
+      clearAuthSession();
+      return false;
+    }
+
+    if (savedToken === "local-session" && savedUser === "VIKRAM8489") {
+      state.token = savedToken;
+      state.username = savedUser;
+      return true;
+    }
+    clearAuthSession();
+    return false;
   }
 
   const dataService = {
@@ -721,10 +878,16 @@
       badge.classList.remove("local-mode");
       text.textContent = "Python + SQLite API";
       detail.textContent = "Python HTTP Backend + SQLite Database (Connected)";
+      if ($("loginModeHint")) {
+        $("loginModeHint").textContent = "Connected to Python + SQLite Server";
+      }
     } else {
       badge.classList.add("local-mode");
       text.textContent = "Browser LocalStorage";
       detail.textContent = "Browser LocalStorage (Standalone Offline Mode)";
+      if ($("loginModeHint")) {
+        $("loginModeHint").textContent = "Standalone Browser Mode (LocalStorage)";
+      }
     }
   }
 
@@ -1285,6 +1448,9 @@
         if (state.startDate) params.set("start", state.startDate);
         if (state.endDate) params.set("end", state.endDate);
       }
+      if (state.token) {
+        params.set("token", state.token);
+      }
       window.location.href = `${state.apiBase}/api/export/csv?${params.toString()}`;
       showToast("Downloading CSV consumption report...");
       return;
@@ -1500,11 +1666,66 @@
     });
   }
 
+  function bindAuthEvents() {
+    $("togglePasswordBtn").addEventListener("click", () => {
+      const pwInput = $("loginPassword");
+      const show = pwInput.type === "password";
+      pwInput.type = show ? "text" : "password";
+      $("togglePasswordBtn").textContent = show ? "Hide" : "Show";
+    });
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = $("loginError");
+      errBox.classList.add("hidden");
+      const username = $("loginUsername").value;
+      const password = $("loginPassword").value;
+
+      try {
+        const signedUser = await performLogin(username, password);
+        $("loginPassword").value = "";
+        showDashboardShell(signedUser);
+        await refreshDashboard({ syncCalc: true });
+        showToast(`Welcome, ${signedUser}!`);
+      } catch (err) {
+        errBox.textContent = err.message || "Invalid username or password.";
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      if (state.mode === "api" && state.token) {
+        try {
+          await fetch(`${state.apiBase}/api/logout`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${state.token}`,
+            },
+            body: "{}",
+          });
+        } catch (_) {
+          // ignore logout network errors
+        }
+      }
+      clearAuthSession();
+      showLoginScreen();
+      showToast("Signed out.");
+    });
+  }
+
   async function init() {
     resetRecordForm();
+    bindAuthEvents();
     bindEvents();
     await detectBackend();
-    await refreshDashboard({ syncCalc: true });
+    const isAuthenticated = await restoreSession();
+    if (isAuthenticated) {
+      showDashboardShell(state.username);
+      await refreshDashboard({ syncCalc: true });
+    } else {
+      showLoginScreen();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
